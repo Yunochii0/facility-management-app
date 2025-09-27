@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Development rules - more permissive for testing but still secure
+    // WARNING: These rules are for development only. Do not use in production!
+    
+    // Helper functions (same as production for consistency)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    // Users collection - relaxed for development
+    match /users/{userId} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    // Requests collection - relaxed for development
+    match /requests/{requestId} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    // Allow all authenticated users to read/write to all collections for debugging
+    match /{document=**} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    // Notifications collection - relaxed for development
+    match /notifications/{notificationId} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    // Admin settings collection - relaxed for development
+    match /adminSettings/{settingId} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    // Reports collection - relaxed for development
+    match /reports/{reportId} {
+      allow read, write: if isAuthenticated();
+    }
+    
+    // Allow access to any other collections for development
+    match /{document=**} {
+      allow read, write: if isAuthenticated();
+    }
+  }
+}
+
